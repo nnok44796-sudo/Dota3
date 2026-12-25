@@ -801,129 +801,151 @@ requestAnimationFrame(update);
 }
 // Проверка убийства и награда
 function checkKill(target, killerTeam) {
-if (target.hp <= 0 && !target.rewarded) {
-target.rewarded = true;
-if (target.id === 'player') {
-player.dead = true;
-player.respawnTimer = 6;
-scores.dire++;
-addFloatingText(player.x, player.y, "ВЫ ПОГИБЛИ (6с)", "#fb7185");
-} else if (killerTeam === 'radiant') {
-let goldReward = target.type === 'creep' ? 45 : (target.type === 'hero' ? 300 : 250);
-let xpReward = target.type === 'creep' ? 40 : 220;
-player.gold += goldReward;
-gainXp(xpReward);
-addFloatingText(target.x, target.y - 15, "+" + goldReward + "g", "#fbbf24");
-}
-}
+    if (target.hp <= 0 && !target.rewarded) {
+        target.rewarded = true;
+        if (target.id === 'player') {
+            player.dead = true;
+            player.respawnTimer = 6;
+            scores.dire++;
+            addFloatingText(player.x, player.y, "ВЫ ПОГИБЛИ (6с)", "#fb7185");
+        } else if (killerTeam === 'radiant') {
+            let goldReward = target.type === 'creep' ? 45 : (target.type === 'hero' ? 300 : 250);
+            let xpReward = target.type === 'creep' ? 40 : 220;
+            player.gold += goldReward;
+            gainXp(xpReward);
+            addFloatingText(target.x, target.y - 15, "+" + goldReward + "g", "#fbbf24");
+        }
+    }
 }
 // Обновление интерфейса
 function updateHUD() {
-document.getElementById('radiant-kills').innerText = scores.radiant;
-document.getElementById('dire-kills').innerText = scores.dire;
-document.getElementById('gold-val').innerText = Math.floor(player.gold);
-document.getElementById('lvl-val').innerText = player.level;
-document.getElementById('hp-fill').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
-document.getElementById('hp-text').innerText = Math.ceil(player.hp) + ' / ' + player.maxHp;
-document.getElementById('mp-fill').style.width = Math.max(0, (player.mp / player.maxMp) * 100) + '%';
-document.getElementById('mp-text').innerText = Math.ceil(player.mp) + ' / ' + player.maxMp;
-for (let k of ['Q', 'W', 'R']) {
-let el = document.getElementById('cd-' + k);
-if (player.skills[k].cd > 0) {
-el.style.display = 'flex';
-el.innerText = Math.ceil(player.skills[k].cd);
-} else {
-el.style.display = 'none';
-}
-}
+    document.getElementById('radiant-kills').innerText = scores.radiant;
+    document.getElementById('dire-kills').innerText = scores.dire;
+    document.getElementById('gold-val').innerText = Math.floor(player.gold);
+    document.getElementById('lvl-val').innerText = player.level;
+
+    document.getElementById('hp-fill').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+    document.getElementById('hp-text').innerText = Math.ceil(player.hp) + ' / ' + player.maxHp;
+
+    document.getElementById('mp-fill').style.width = Math.max(0, (player.mp / player.maxMp) * 100) + '%';
+    document.getElementById('mp-text').innerText = Math.ceil(player.mp) + ' / ' + player.maxMp;
+
+    for (let k of ['Q', 'W', 'R']) {
+        let el = document.getElementById('cd-' + k);
+        if (player.skills[k].cd > 0) {
+            el.style.display = 'flex';
+            el.innerText = Math.ceil(player.skills[k].cd);
+        } else {
+            el.style.display = 'none';
+        }
+    }
 }
 // Отрисовка
 function draw() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-ctx.save();
-ctx.translate(-camera.x, -camera.y);
-// Фон карты (лес)
-ctx.fillStyle = '#111827';
-ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-// Дорога (Мид)
-ctx.fillStyle = '#1f2937';
-ctx.fillRect(100, LANE_Y - 110, WORLD_WIDTH - 200, 220);
-// Река по центру
-ctx.fillStyle = '#0c4a6e';
-ctx.fillRect(WORLD_WIDTH / 2 - 70, 0, 140, WORLD_HEIGHT);
-// Базы (Фонтаны)
-ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-ctx.beginPath(); ctx.arc(180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = 'rgba(244, 63, 94, 0.15)';
-ctx.beginPath(); ctx.arc(WORLD_WIDTH - 180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
-// Эффекты (Шрапнель, клики)
-for (let ef of effects) {
-if (ef.type === 'shrapnel') {
-ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
-ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2); ctx.fill();
-ctx.strokeStyle = '#38bdf8';
-ctx.lineWidth = 2;
-ctx.stroke();
-} else if (ef.type === 'click') {
-ctx.strokeStyle = '#34d399';
-ctx.lineWidth = 2;
-ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.life * 35, 0, Math.PI * 2); ctx.stroke();
-}
-}
-// Радиус атаки игрока (тонкий круг)
-if (!player.dead) {
-ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-ctx.lineWidth = 1;
-ctx.beginPath();
-ctx.arc(player.x, player.y, player.range, 0, Math.PI * 2);
-ctx.stroke();
-}
-// Отрисовка всех юнитов
-let drawList = player.dead ? [...units] : [...units, player];
-for (let u of drawList) {
-if (u.hp <= 0) continue;
-ctx.beginPath();
-ctx.arc(u.x, u.y, u.radius, 0, Math.PI * 2);
-if (u.id === 'player') ctx.fillStyle = '#38bdf8';
-else if (u.team === 'radiant') ctx.fillStyle = u.type === 'creep' ? '#10b981' : '#059669';
-else ctx.fillStyle = u.type === 'hero' ? '#d946ef' : '#e11d48';
-ctx.fill();
-ctx.lineWidth = u.type === 'hero' ? 3 : 2;
-ctx.strokeStyle = '#0f172a';
-ctx.stroke();
-// Полоска здоровья над юнитом
-let barW = u.radius * 2.2;
-let barH = u.type === 'creep' ? 4 : 6;
-let bx = u.x - barW / 2;
-let by = u.y - u.radius - 12;
-ctx.fillStyle = '#0f172a';
-ctx.fillRect(bx, by, barW, barH);
-ctx.fillStyle = u.team === 'radiant' ? '#34d399' : '#fb7185';
-ctx.fillRect(bx, by, barW * (u.hp / u.maxHp), barH);
-if (u.name) {
-ctx.fillStyle = '#f8fafc';
-ctx.font = 'bold 12px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText(u.name, u.x, by - 4);
-}
-}
-// Снаряды
-for (let p of projectiles) {
-ctx.fillStyle = p.color;
-ctx.beginPath();
-ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-ctx.fill();
-}
-// Всплывающий текст
-for (let ft of floatingTexts) {
-ctx.fillStyle = ft.color;
-ctx.font = 'bold 14px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText(ft.text, ft.x, ft.y);
-}
-ctx.restore();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+
+    // Фон карты (лес)
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    // Дорога (Мид)
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(100, LANE_Y - 110, WORLD_WIDTH - 200, 220);
+
+    // Река по центру
+    ctx.fillStyle = '#0c4a6e';
+    ctx.fillRect(WORLD_WIDTH / 2 - 70, 0, 140, WORLD_HEIGHT);
+
+    // Базы (Фонтаны)
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+    ctx.beginPath(); ctx.arc(180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.15)';
+    ctx.beginPath(); ctx.arc(WORLD_WIDTH - 180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
+
+    // Эффекты (Шрапнель, клики)
+    for (let ef of effects) {
+        if (ef.type === 'shrapnel') {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+            ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        } else if (ef.type === 'click') {
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.life * 35, 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+
+    // Радиус атаки игрока
+    if (!player.dead) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.range, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Отрисовка всех юнитов
+    let drawList = player.dead ? [...units] : [...units, player];
+    for (let u of drawList) {
+        if (u.hp <= 0) continue;
+
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, u.radius, 0, Math.PI * 2);
+        if (u.id === 'player') ctx.fillStyle = '#38bdf8';
+        else if (u.team === 'radiant') ctx.fillStyle = u.type === 'creep' ? '#10b981' : '#059669';
+        else ctx.fillStyle = u.type === 'hero' ? '#d946ef' : '#e11d48';
+        ctx.fill();
+
+        ctx.lineWidth = u.type === 'hero' ? 3 : 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // Полоска здоровья над юнитом
+        let barW = u.radius * 2.2;
+        let barH = u.type === 'creep' ? 4 : 6;
+        let bx = u.x - barW / 2;
+        let by = u.y - u.radius - 12;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx, by, barW, barH);
+        ctx.fillStyle = u.team === 'radiant' ? '#34d399' : '#fb7185';
+        ctx.fillRect(bx, by, barW * (u.hp / u.maxHp), barH);
+
+        if (u.name) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(u.name, u.x, by - 4);
+        }
+    }
+
+    // Снаряды
+    for (let p of projectiles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Всплывающий текст
+    for (let ft of floatingTexts) {
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+    }
+
+    ctx.restore();
 }
 // Запуск
 initStructures();
 spawnWave();
 requestAnimationFrame(update);
+</script>
+</body>
+</html>
