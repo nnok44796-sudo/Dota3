@@ -1,951 +1,471 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dota 3: Mid Wars (Web Edition)</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        body {
-            background-color: #0b0e14;
-            color: #e2e8f0;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-        }
-        #game-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            cursor: crosshair;
-        }
-        /* Верхняя панель */
-        #top-hud {
-            position: absolute;
-            top: 0;
-            z-index: 10;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid #334155;
-            border-top: none;
-            border-radius: 0 0 12px 12px;
-            padding: 8px 24px;
-            display: flex;
-            gap: 30px;
-            align-items: center;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
-        }
-        .team-score {
-            font-size: 20px;
-            font-weight: bold;
-        }
-        .radiant-text { color: #34d399; }
-        .dire-text { color: #fb7185; }
-        #gold-display {
-            color: #fbbf24;
-            font-weight: bold;
-            font-size: 18px;
-        }
-        /* Нижняя панель (HUD героя) */
-        #bottom-hud {
-            position: absolute;
-            bottom: 15px;
-            z-index: 10;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid #475569;
-            border-radius: 12px;
-            padding: 12px 20px;
-            display: flex;
-            gap: 20px;
-            align-items: center;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.8);
-        }
-        .bars {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            width: 220px;
-        }
-        .bar-container {
-            width: 100%;
-            height: 18px;
-            background: #1e293b;
-            border-radius: 4px;
-            overflow: hidden;
-            position: relative;
-            border: 1px solid #334155;
-        }
-        .bar-fill {
-            height: 100%;
-            transition: width 0.1s;
-        }
-        #hp-fill { background: linear-gradient(90deg, #059669, #10b981); width: 100%; }
-        #mp-fill { background: linear-gradient(90deg, #2563eb, #3b82f6); width: 100%; }
-        .bar-text {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 11px;
-            font-weight: bold;
-            text-shadow: 1px 1px 2px #000;
-        }
-        /* Скиллы */
-        .skills {
-            display: flex;
-            gap: 10px;
-        }
-        .skill-btn {
-            width: 56px;
-            height: 56px;
-            background: #1e293b;
-            border: 2px solid #64748b;
-            border-radius: 8px;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-        .skill-btn:hover { border-color: #38bdf8; }
-        .skill-key {
-            position: absolute;
-            top: 2px;
-            left: 4px;
-            font-size: 11px;
-            font-weight: bold;
-            color: #94a3b8;
-        }
-        .skill-name {
-            font-size: 10px;
-            text-align: center;
-            font-weight: bold;
-            color: #f8fafc;
-        }
-        .skill-cd {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.75);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            font-weight: bold;
-            color: #38bdf8;
-            border-radius: 6px;
-            display: none;
-        }
-        /* Лавка */
-        #shop-panel {
-            position: absolute;
-            right: 20px;
-            bottom: 15px;
-            z-index: 10;
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid #475569;
-            border-radius: 12px;
-            padding: 10px 12px;
-            width: 240px;
-        }
-        #shop-panel h3 {
-            font-size: 14px;
-            margin-bottom: 8px;
-            color: #fbbf24;
-            text-align: center;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 4px;
-        }
-        .shop-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #1e293b;
-    padding: 6px 10px;
-    margin-bottom: 6px;
-    border-radius: 6px;
-    border: 1px solid #334155;
-    cursor: pointer;
-    font-size: 12px;
-}
-
-.shop-item:last-child {
-    margin-bottom: 0;
-}
-
-        .shop-item:hover {
-            border-color: #fbbf24;
-            background: #273549;
-        }
-        .item-cost {
-            color: #fbbf24;
-            font-weight: bold;
-        }
-        /* Экран конца игры */
-        #end-screen {
-            position: absolute;
-            inset: 0;
-            background: rgba(9, 13, 22, 0.88);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-        }
-        #end-title {
-            font-size: 48px;
-            font-weight: bold;
-            margin-bottom: 20px;
-        }
-        #restart-btn {
-            padding: 12px 30px;
-            font-size: 18px;
-            background: #0284c7;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        #restart-btn:hover { background: #0369a1; }
-        #controls-hint {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(15, 23, 42, 0.8);
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 12px;
-            line-height: 1.5;
-            border: 1px solid #334155;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Dota 3D: Drow Ranger Mid</title>
+<script src="https://cloudflare.com"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Segoe UI', sans-serif; }
+body { overflow: hidden; background: #090d14; color: #e2e8f0; }
+canvas { display: block; }
+#ui-root { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+.interactive { pointer-events: auto; }
+#top-bar { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 24px; align-items: center; background: rgba(15,23,42,0.95); border: 1px solid #334155; border-top: none; border-radius: 0 0 12px 12px; padding: 6px 26px; }
+#controls-box { position: absolute; top: 12px; left: 12px; background: rgba(11,17,30,0.85); border: 1px solid #334155; border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.5; }
+#controls-box b { color: #38bdf8; }
+#minimap-wrap { position: absolute; left: 12px; bottom: 12px; width: 185px; height: 185px; border: 3px solid #334155; border-radius: 6px; overflow: hidden; background: #0f172a; }
+#dota-hud { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; background: #111827; border: 2px solid #3b4a63; border-radius: 10px; padding: 10px 14px; }
+#portrait-box { width: 76px; height: 90px; border: 2px solid #38bdf8; border-radius: 6px; position: relative; overflow: hidden; }
+#hero-lvl { position: absolute; bottom: 2px; right: 2px; background: #0f172a; border: 1px solid #fbbf24; color: #fbbf24; font-size: 11px; font-weight: bold; padding: 0 4px; border-radius: 3px; }
+.skills-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.skill-slot { width: 56px; height: 56px; background: #1e293b; border: 2px solid #475569; border-radius: 6px; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; font-weight: bold; }
+.skill-slot.autocast { border-color: #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.7) inset; }
+.skill-key { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #94a3b8; }
+.skill-mana { position: absolute; bottom: 2px; right: 4px; font-size: 9px; color: #60a5fa; }
+.cd-ov { position: absolute; inset: 0; background: rgba(0,0,0,0.8); color: #38bdf8; font-size: 17px; display: none; align-items: center; justify-content: center; border-radius: 4px; }
+.stat-bar { width: 250px; height: 17px; background: #0f172a; border: 1px solid #334155; border-radius: 4px; position: relative; overflow: hidden; margin-bottom: 4px; }
+.stat-fill { height: 100%; }
+.stat-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+#shop-box { position: absolute; right: 12px; bottom: 12px; width: 230px; background: rgba(13,19,32,0.95); border: 2px solid #3b4a63; border-radius: 10px; padding: 10px; }
+.item-btn { display: flex; justify-content: space-between; background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; margin-top: 5px; font-size: 12px; cursor: pointer; }
+.item-btn:hover { border-color: #fbbf24; }
+#end-modal { position: fixed; inset: 0; background: rgba(7,11,20,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+</style>
 </head>
 <body>
-
-<div id="game-container">
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="controls-hint">
-        <b>Управление (Dota стиль):</b><br>
-        • <b>ПКМ</b> — Движение / Атака цели<br>
-        • <b>Q</b> — Шрапнель (урон по области в точке курсора)<br>
-        • <b>W</b> — Отбрасывающий выстрел (отталкивает врагов)<br>
-        • <b>E</b> — Прицел (пассивно: +дальность и шанс крита)<br>
-        • <b>R</b> — Ульта: Снайперский выстрел (огромный урон в курсор)
-    </div>
-
-    <div id="top-hud">
-        <div class="team-score radiant-text">СВЕТ: <span id="radiant-kills">0</span></div>
-        <div id="gold-display">Золото: <span id="gold-val">600</span></div>
-        <div class="team-score dire-text">ТЬМА: <span id="dire-kills">0</span></div>
-    </div>
-
-    <div id="bottom-hud">
-        <div class="bars">
-            <div style="font-size: 13px; font-weight: bold; color: #38bdf8;">Стрелок (Ур. <span id="lvl-val">1</span>)</div>
-            <div class="bar-container">
-                <div id="hp-fill" class="bar-fill"></div>
-                <div id="hp-text" class="bar-text">600 / 600</div>
-            </div>
-            <div class="bar-container">
-                <div id="mp-fill" class="bar-fill"></div>
-                <div id="mp-text" class="bar-text">300 / 300</div>
-            </div>
-        </div>
-
-        <div class="skills">
-            <div class="skill-btn" onclick="castSkill('Q')">
-                <span class="skill-key">Q</span>
-                <span class="skill-name">Шрапнель</span>
-                <div id="cd-Q" class="skill-cd"></div>
-            </div>
-            <div class="skill-btn" onclick="castSkill('W')">
-                <span class="skill-key">W</span>
-                <span class="skill-name">Толчок</span>
-                <div id="cd-W" class="skill-cd"></div>
-            </div>
-            <div class="skill-btn" style="border-color: #10b981;">
-                <span class="skill-key">E</span>
-                <span class="skill-name">Оптика<br>(Пассив)</span>
-            </div>
-            <div class="skill-btn" onclick="castSkill('R')">
-                <span class="skill-key">R</span>
-                <span class="skill-name">Ульта</span>
-                <div id="cd-R" class="skill-cd"></div>
-            </div>
-        </div>
-    </div>
-
-    <div id="shop-panel">
-        <h3>ЛАВКА ПРЕДМЕТОВ</h3>
-        <div class="shop-item" onclick="buyItem('boots')">
-            <span>Сапоги (+Скорость)</span>
-            <span class="item-cost">450g</span>
-        </div>
-        <div class="shop-item" onclick="buyItem('blade')">
-            <span>Клинок (+25 Урон)</span>
-            <span class="item-cost">600g</span>
-        </div>
-        <div class="shop-item" onclick="buyItem('bow')">
-            <span>Длинный лук (+Дальность)</span>
-            <span class="item-cost">800g</span>
-        </div>
-        <div class="shop-item" onclick="buyItem('heart')">
-            <span>Тараска (+400 HP/Реген)</span>
-            <span class="item-cost">1200g</span>
-        </div>
-    </div>
-
-    <div id="end-screen">
-        <div id="end-title">ПОБЕДА СВЕТА!</div>
-        <button id="restart-btn" onclick="location.reload()">Сыграть снова</button>
-    </div>
-</div>
-
+<canvas id="game-canvas"></canvas>
+<div id="ui-root"></div>
 <script>
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-function resize() {
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+document.getElementById('ui-root').innerHTML = `
+  <div id="top-bar">
+    <span id="rad-sc" style="color:#34d399;font-weight:800;font-size:20px">0</span>
+    <span id="clock" style="font-weight:700">00:00</span>
+    <span id="dire-sc" style="color:#fb7185;font-weight:800;font-size:20px">0</span>
+  </div>
+  <div id="controls-box">
+    <b>Управление как в Dota 2:</b><br>
+    • <b>Удерживать Колёсико (СКМ) + мышь</b> — тащить камеру<br>
+    • <b>Пробел / F1</b> — камера на Drow Ranger<br>
+    • <b>ПКМ</b> — идти / атаковать<br>
+    • <b>Q</b> — Frost Arrows (ПКМ по иконке: автокаст)<br>
+    • <b>W</b> — Gust (толчок) | <b>E</b> — Multishot (веер стрел)<br>
+    • <b>R</b> — Marksmanship (пассив) | <b>S</b> — стоп
+  </div>
+  <div id="minimap-wrap" class="interactive"><canvas id="minimap" width="185" height="185"></canvas></div>
+  <div id="dota-hud" class="interactive">
+    <div id="portrait-box"><canvas id="portrait" width="76" height="90"></canvas><div id="hero-lvl">1</div></div>
+    <div>
+      <div class="skills-row">
+        <div class="skill-slot autocast" id="slot-Q" onclick="triggerSkill('Q')" oncontextmenu="toggleAuto(event)"><span class="skill-key">Q</span>Frost<br>Arrows<span class="skill-mana">12</span><div class="cd-ov" id="cd-Q"></div></div>
+        <div class="skill-slot" onclick="triggerSkill('W')"><span class="skill-key">W</span>Gust<span class="skill-mana">70</span><div class="cd-ov" id="cd-W"></div></div>
+        <div class="skill-slot" onclick="triggerSkill('E')"><span class="skill-key">E</span>Multi<br>shot<span class="skill-mana">80</span><div class="cd-ov" id="cd-E"></div></div>
+        <div class="skill-slot" style="border-color:#10b981"><span class="skill-key">R</span>Marks<br>manship<span class="skill-mana" style="color:#34d399">Пассив</span></div>
+      </div>
+      <div class="stat-bar"><div class="stat-fill" id="hp-b" style="background:#22c55e;width:100%"></div><div class="stat-txt" id="hp-t">620 / 620</div></div>
+      <div class="stat-bar" style="margin:0"><div class="stat-fill" id="mp-b" style="background:#3b82f6;width:100%"></div><div class="stat-txt" id="mp-t">310 / 310</div></div>
+    </div>
+  </div>
+  <div id="shop-box" class="interactive">
+    <div style="display:flex;justify-content:space-between;font-weight:bold;background:#1e293b;padding:6px 8px;border-radius:6px"><span>ЛАВКА</span><span id="gold-t" style="color:#fbbf24">600 g</span></div>
+    <div class="item-btn" onclick="buy('treads')"><span>Power Treads (+Скор.)</span><span style="color:#fbbf24">500g</span></div>
+    <div class="item-btn" onclick="buy('lance')"><span>Dragon Lance (+Дальн.)</span><span style="color:#fbbf24">750g</span></div>
+    <div class="item-btn" onclick="buy('daedalus')"><span>Crystalys (+35 Урон)</span><span style="color:#fbbf24">950g</span></div>
+    <div class="item-btn" onclick="buy('butterfly')"><span>Butterfly (+Скор. атаки)</span><span style="color:#fbbf24">1300g</span></div>
+  </div>
+  <div id="end-modal" class="interactive"><div id="end-msg" style="font-size:44px;font-weight:900;margin-bottom:16px"></div><button onclick="location.reload()" style="padding:12px 26px;font-size:16px;background:#0284c7;color:#fff;border:none;border-radius:8px;cursor:pointer">Новая игра</button></div>
+`;
+
+// Портрет Drow Ranger
+(function() {
+  const g = document.getElementById('portrait').getContext('2d');
+  g.fillStyle = '#172554'; g.fillRect(0, 0, 76, 90);
+  g.fillStyle = '#e2e8f0'; g.fillRect(18, 25, 40, 50);
+  g.fillStyle = '#b8a2d8'; g.beginPath(); g.ellipse(38, 40, 14, 18, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1e3a8a'; g.beginPath(); g.moveTo(14, 42); g.quadraticCurveTo(38, 8, 62, 42); g.lineTo(58, 22); g.quadraticCurveTo(38, 4, 18, 22); g.fill();
+  g.fillStyle = '#38bdf8'; g.fillRect(30, 36, 5, 3); g.fillRect(42, 36, 5, 3);
+})();
+
+// 3D Сцена Three.js
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b121c);
+scene.fog = new THREE.FogExp2(0x0b121c, 0.008);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1, 300);
+const CAM_OFF = new THREE.Vector3(0, 34, 30);
+let camFocus = new THREE.Vector3(-28, 0, 28);
+
+scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.8));
+const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+sun.position.set(35, 65, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const dS = 75;
+sun.shadow.camera.left = -dS; sun.shadow.camera.right = dS; sun.shadow.camera.top = dS; sun.shadow.camera.bottom = -dS;
+scene.add(sun);
+
+const MAP_HALF = 65;
+
+// Текстура диагонального мида и реки
+function makeMapTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2d4c2b'; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = '#272a30'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1024, 0); g.lineTo(1024, 1024); g.fill();
+  g.strokeStyle = '#57534e'; g.lineWidth = 105; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(60, 964); g.lineTo(964, 60); g.stroke();
+  g.strokeStyle = '#78716c'; g.lineWidth = 66;
+  g.beginPath(); g.moveTo(80, 944); g.lineTo(944, 80); g.stroke();
+  g.strokeStyle = '#164e63'; g.lineWidth = 135;
+  g.beginPath(); g.moveTo(-40, -40); g.lineTo(1064, 1064); g.stroke();
+  g.strokeStyle = '#0e7490'; g.lineWidth = 85;
+  g.beginPath(); g.moveTo(-40, -40); g.lineTo(1064, 1064); g.stroke();
+  return new THREE.CanvasTexture(c);
 }
-window.addEventListener('resize', resize);
-resize();
-// Параметры мира (линия Мид)
-const WORLD_WIDTH = 3200;
-const WORLD_HEIGHT = 1200;
-const LANE_Y = WORLD_HEIGHT / 2;
-let camera = { x: 0, y: 0 };
-let mouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
-let gameOver = false;
-// Игровые сущности
-let units = [];
-let projectiles = [];
-let effects = [];
-let floatingTexts = [];
-let scores = { radiant: 0, dire: 0 };
-let waveTimer = 0;
-// Класс Игрока
-const player = {
-id: 'player',
-team: 'radiant',
-type: 'hero',
-name: 'Стрелок',
-x: 350,
-y: LANE_Y,
-targetX: 350,
-targetY: LANE_Y,
-targetUnit: null,
-radius: 20,
-hp: 650,
-maxHp: 650,
-hpRegen: 2,
-mp: 350,
-maxMp: 350,
-mpRegen: 2.5,
-speed: 220,
-damage: 58,
-range: 420,
-attackCooldown: 0,
-attackRate: 0.85,
-gold: 600,
-xp: 0,
-level: 1,
-dead: false,
-respawnTimer: 0,
-skills: {
-Q: { cd: 0, maxCd: 8, mana: 60 },
-W: { cd: 0, maxCd: 10, mana: 50 },
-R: { cd: 0, maxCd: 18, mana: 120 }
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP_HALF * 2, MAP_HALF * 2), new THREE.MeshStandardMaterial({ map: makeMapTex(), roughness: 0.85 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Деревья и столбы с огнём у реки
+(function buildProps() {
+  const stone = new THREE.MeshStandardMaterial({ color: 0x64748b });
+  const fire = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+  [[-13, 6], [-6, 13], [6, -13], [13, -6]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.2, 1.1), stone); p.position.set(x, 1.6, z); p.castShadow = true; scene.add(p);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 6), fire); f.position.set(x, 3.7, z); scene.add(f);
+  });
+  const trunkM = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+const radM = new THREE.MeshStandardMaterial({ color: 0x166534 });
+const direM = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+for (let i = 0; i < 90; i++) {
+const x = (Math.random() - 0.5) * 116, z = (Math.random() - 0.5) * 116;
+if (Math.abs(x + z) < 11.5 || Math.abs(x - z) < 9.5) continue;
+const grp = new THREE.Group();
+const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 2.5, 6), trunkM); tr.position.y = 1.25; tr.castShadow = true; grp.add(tr);
+const cr = new THREE.Mesh(new THREE.ConeGeometry(1.9, 4.5, 7), x > z ? direM : radM); cr.position.y = 4.2; cr.castShadow = true; grp.add(cr);
+grp.position.set(x, 0, z); scene.add(grp);
 }
+})();
+// 3D модель Drow Ranger
+function buildDrow() {
+const g = new THREE.Group();
+const cloakM = new THREE.MeshStandardMaterial({ color: 0x172554 });
+const armorM = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 });
+const skinM = new THREE.MeshStandardMaterial({ color: 0xb8a2d8 });
+const hairM = new THREE.MeshStandardMaterial({ color: 0xf1f5f9 });
+const cyanM = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 1.8, 10), armorM); body.position.y = 1.4; body.castShadow = true; g.add(body);
+const cloak = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.1, 0.12), cloakM); cloak.position.set(0, 1.45, -0.38); cloak.rotation.x = 0.16; cloak.castShadow = true; g.add(cloak);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), skinM); head.position.set(0, 2.65, 0.05); g.add(head);
+const hood = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.72, 10), cloakM); hood.position.set(0, 2.85, -0.05); hood.rotation.x = -0.25; g.add(hood);
+const hairL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.12), hairM); hairL.position.set(-0.26, 2.38, 0.18); g.add(hairL);
+const hairR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.12), hairM); hairR.position.set(0.26, 2.38, 0.18); g.add(hairR);
+// Лук со светящейся тетивой
+const bow = new THREE.Group(); bow.position.set(-0.35, 1.8, 0.75); bow.rotation.z = Math.PI / 2.3;
+const arc = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 8, 20, Math.PI * 0.85), armorM); arc.rotation.z = -Math.PI * 0.425; bow.add(arc);
+const str = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 6), cyanM); str.position.x = 0.18; bow.add(str);
+g.add(bow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.25, 32), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+return g;
+}
+const units = [];
+const projectiles = [];
+const fxList = [];
+const drow = {
+id: 'player', team: 'radiant', mesh: buildDrow(), x: -36, z: 36, tx: -36, tz: 36, target: null,
+radius: 1.2, hp: 620, maxHp: 620, mp: 310, maxMp: 310, speed: 11.5, damage: 56, range: 16.5,
+cd: 0, rate: 0.78, gold: 600, xp: 0, lvl: 1, dead: false, resp: 0, autoQ: true,
+skills: { Q: { cd: 0, max: 1.5, mp: 12 }, W: { cd: 0, max: 11, mp: 70 }, E: { cd: 0, max: 14, mp: 80 } }
 };
-// Инициализация зданий (Троны и Башни)
-function initStructures() {
-// Трон Света
-units.push({
-team: 'radiant', type: 'ancient', x: 180, y: LANE_Y,
-radius: 45, hp: 2500, maxHp: 2500, damage: 90, range: 350, attackCooldown: 0, attackRate: 1.0
-});
-// Башня Света
-units.push({
-team: 'radiant', type: 'tower', x: 850, y: LANE_Y,
-radius: 30, hp: 1300, maxHp: 1300, damage: 75, range: 360, attackCooldown: 0, attackRate: 1.0
-});
-// Трон Тьмы
-units.push({
-team: 'dire', type: 'ancient', x: WORLD_WIDTH - 180, y: LANE_Y,
-radius: 45, hp: 2500, maxHp: 2500, damage: 90, range: 350, attackCooldown: 0, attackRate: 1.0
-});
-// Башня Тьмы
-units.push({
-team: 'dire', type: 'tower', x: WORLD_WIDTH - 850, y: LANE_Y,
-radius: 30, hp: 1300, maxHp: 1300, damage: 75, range: 360, attackCooldown: 0, attackRate: 1.0
-});
-// Вражеский бот-герой (Тьма)
-spawnEnemyHero();
+drow.mesh.position.set(drow.x, 0, drow.z);
+drow.mesh.rotation.y = Math.PI * 0.75;
+scene.add(drow.mesh);
+let scores = { rad: 0, dire: 0 }, matchTime = 0, waveT = 1, ended = false;
+function makeUnit(type, team, x, z, hp, dmg, range, speed) {
+const g = new THREE.Group();
+const isR = team === 'radiant';
+if (type === 'ancient') {
+const b = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4, 2.2, 8), new THREE.MeshStandardMaterial({ color: isR ? 0xd1fae5 : 0x3f3f46 })); b.position.y = 1.1; g.add(b);
+const cr = new THREE.Mesh(new THREE.OctahedronGeometry(2.2), new THREE.MeshStandardMaterial({ color: isR ? 0x10b981 : 0xe11d48, emissive: isR ? 0x059669 : 0x9f1239, emissiveIntensity: 0.6 })); cr.position.y = 4.2; g.add(cr);
+} else if (type === 'tower') {
+const b = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 5.2, 8), new THREE.MeshStandardMaterial({ color: isR ? 0x94a3b8 : 0x27272a })); b.position.y = 2.6; g.add(b);
+const o = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 12), new THREE.MeshBasicMaterial({ color: isR ? 0x34d399 : 0xf43f5e })); o.position.y = 5.8; g.add(o);
+} else if (type === 'creep') {
+const b = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.0, 7), new THREE.MeshStandardMaterial({ color: isR ? 0x10b981 : 0xbe123c })); b.position.y = 1.0; g.add(b);
+} else {
+const b = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 2.7, 8), new THREE.MeshStandardMaterial({ color: 0x581c87 })); b.position.y = 1.35; g.add(b);
+const h = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd946ef })); h.position.y = 3.0; g.add(h);
 }
-function spawnEnemyHero() {
-units.push({
-id: 'enemyHero',
-team: 'dire',
-type: 'hero',
-name: 'Тёмный Маг',
-x: WORLD_WIDTH - 350,
-y: LANE_Y,
-radius: 20,
-hp: 750,
-maxHp: 750,
-damage: 62,
-range: 350,
-speed: 205,
-attackCooldown: 0,
-attackRate: 0.95,
-skillCd: 5
-});
+const hc = document.createElement('canvas'); hc.width = 128; hc.height = 20;
+const ht = new THREE.CanvasTexture(hc);
+const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht }));
+sp.position.y = type === 'creep' ? 2.7 : (type === 'enemy' ? 4.1 : 7.2);
+sp.scale.set(type === 'creep' ? 2.6 : 4.2, 0.65, 1);
+g.add(sp); g.position.set(x, 0, z); scene.add(g);
+const u = { type, team, x, z, hp, maxHp: hp, dmg, range, speed, radius: type === 'creep' ? 0.9 : (type === 'ancient' ? 3.5 : 1.5), cd: 0, rate: 1.0, slow: 0, spellCd: 5, mesh: g, hc, ht };
+drawHp(u);
+units.push(u);
 }
-// Спавн волны крипов
+function drawHp(u) {
+const g = u.hc.getContext('2d');
+g.fillStyle = '#090d16'; g.fillRect(0, 2, 128, 16);
+g.fillStyle = u.team === 'radiant' ? '#22c55e' : '#f43f5e';
+g.fillRect(2, 4, 124 * Math.max(0, u.hp / u.maxHp), 12);
+u.ht.needsUpdate = true;
+}
+makeUnit('ancient', 'radiant', -50, 50, 2600, 95, 16, 0);
+makeUnit('tower', 'radiant', -21, 21, 1400, 75, 16.5, 0);
+makeUnit('ancient', 'dire', 50, -50, 2600, 95, 16, 0);
+makeUnit('tower', 'dire', 21, -21, 1400, 75, 16.5, 0);
+makeUnit('enemy', 'dire', 40, -40, 740, 58, 14.5, 10.5);
 function spawnWave() {
-for (let i = 0; i < 3; i++) {
-let offsetY = (i - 1) * 45;
-// Крипы Света
-units.push({
-team: 'radiant', type: 'creep', x: 450, y: LANE_Y + offsetY,
-radius: 13, hp: 320, maxHp: 320, damage: 22, range: 60, speed: 145, attackCooldown: 0, attackRate: 1.1
-});
-// Крипы Тьмы
-units.push({
-team: 'dire', type: 'creep', x: WORLD_WIDTH - 450, y: LANE_Y + offsetY,
-radius: 13, hp: 320, maxHp: 320, damage: 22, range: 60, speed: 145, attackCooldown: 0, attackRate: 1.1
-});
+for (let i = -1; i <= 1; i++) {
+makeUnit('creep', 'radiant', -34 + i * 2, 34 + i * 2, 300, 21, 2.5, 7.5);
+makeUnit('creep', 'dire', 34 + i * 2, -34 + i * 2, 300, 21, 2.5, 7.5);
 }
 }
-// Вспомогательная функция дистанции
-function dist(a, b) {
-return Math.hypot(a.x - b.x, a.y - b.y);
-}
-// Всплывающий текст (золото, криты)
-function addFloatingText(x, y, text, color) {
-floatingTexts.push({ x, y, text, color, life: 1.0 });
-}
-// Управление мышью
+// Управление камерой (удержание СКМ + движение) и ПКМ
+let dragging = false, lx = 0, ly = 0, mx = 0, my = 0;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('mousemove', e => {
-mouse.x = e.clientX;
-mouse.y = e.clientY;
-mouse.worldX = mouse.x + camera.x;
-mouse.worldY = mouse.y + camera.y;
-});
 canvas.addEventListener('mousedown', e => {
-if (e.button === 2 && !player.dead && !gameOver) { // ПКМ
-let wx = e.clientX + camera.x;
-let wy = e.clientY + camera.y;
-// Проверка клика по вражескому юниту
-let clickedEnemy = null;
-for (let u of units) {
-if (u.team !== player.team && u.hp > 0) {
-if (Math.hypot(wx - u.x, wy - u.y) <= u.radius + 12) {
-clickedEnemy = u;
-break;
+if (e.button === 1) { e.preventDefault(); dragging = true; lx = e.clientX; ly = e.clientY; return; }
+if (e.button === 2 && !drow.dead && !ended) {
+const p = getHit(e.clientX, e.clientY);
+if (!p) return;
+let found = null, best = 2.6;
+for (const u of units) {
+if (u.team !== 'radiant' && u.hp > 0) {
+const d = Math.hypot(p.x - u.x, p.z - u.z);
+if (d <= u.radius + best) { best = d; found = u; }
 }
 }
-}
-if (clickedEnemy) {
-player.targetUnit = clickedEnemy;
-} else {
-player.targetUnit = null;
-player.targetX = Math.max(50, Math.min(WORLD_WIDTH - 50, wx));
-player.targetY = Math.max(150, Math.min(WORLD_HEIGHT - 150, wy));
-effects.push({ type: 'click', x: player.targetX, y: player.targetY, life: 0.4 });
-}
+if (found) { drow.target = found; marker(found.x, found.z, 0xf43f5e); }
+else { drow.target = null; drow.tx = Math.max(-62, Math.min(62, p.x)); drow.tz = Math.max(-62, Math.min(62, p.z)); marker(drow.tx, drow.tz, 0x34d399); }
 }
 });
-// Клавиатура (Q, W, R)
+window.addEventListener('mousemove', e => {
+mx = e.clientX; my = e.clientY;
+if (dragging) {
+camFocus.x = Math.max(-65, Math.min(65, camFocus.x - (e.clientX - lx) * 0.085));
+camFocus.z = Math.max(-65, Math.min(65, camFocus.z - (e.clientY - ly) * 0.085));
+lx = e.clientX; ly = e.clientY;
+}
+});
+window.addEventListener('mouseup', e => { if (e.button === 1) dragging = false; });
+window.addEventListener('wheel', e => {
+const z = e.deltaY > 0 ? 1.06 : 0.94;
+CAM_OFF.y = Math.max(22, Math.min(48, CAM_OFF.y * z));
+CAM_OFF.z = Math.max(19, Math.min(42, CAM_OFF.z * z));
+});
+function getHit(cx, cy) {
+ndc.x = (cx / window.innerWidth) * 2 - 1; ndc.y = -(cy / window.innerHeight) * 2 + 1;
+ray.setFromCamera(ndc, camera);
+return ray.ray.intersectPlane(plane, new THREE.Vector3());
+}
+function marker(x, z, col) {
+const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.9, 24), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true }));
+m.rotation.x = -Math.PI / 2; m.position.set(x, 0.08, z); scene.add(m);
+fxList.push({ mesh: m, life: 0.45 });
+}
 window.addEventListener('keydown', e => {
-const key = e.key.toUpperCase();
-if (key === 'Q' || key === 'Й') castSkill('Q');
-if (key === 'W' || key === 'Ц') castSkill('W');
-if (key === 'R' || key === 'К') castSkill('R');
+const k = e.key.toUpperCase();
+if (e.code === 'Space' || k === 'F1') { e.preventDefault(); camFocus.set(drow.x, 0, drow.z); }
+else if (k === 'Q' || k === 'Й') triggerSkill('Q');
+else if (k === 'W' || k === 'Ц') triggerSkill('W');
+else if (k === 'E' || k === 'У') triggerSkill('E');
+else if (k === 'S' || k === 'Ы') { drow.target = null; drow.tx = drow.x; drow.tz = drow.z; }
 });
-// Применение способностей
-function castSkill(key) {
-if (player.dead || gameOver) return;
-let s = player.skills[key];
-if (!s || s.cd > 0) return;
-if (player.mp < s.mana) {
-addFloatingText(player.x, player.y - 30, "Нет маны!", "#38bdf8");
-return;
+function toggleAuto(e) {
+e.preventDefault();
+drow.autoQ = !drow.autoQ;
+document.getElementById('slot-Q').classList.toggle('autocast', drow.autoQ);
 }
-let wx = mouse.x + camera.x;
-let wy = mouse.y + camera.y;
-if (key === 'Q') {
-// Шрапнель
-player.mp -= s.mana;
-s.cd = s.maxCd;
-effects.push({ type: 'shrapnel', x: wx, y: wy, radius: 130, life: 4.0, tickTimer: 0 });
-} else if (key === 'W') {
-// Отбрасывающий выстрел
-player.mp -= s.mana;
-s.cd = s.maxCd;
-let angle = Math.atan2(wy - player.y, wx - player.x);
-projectiles.push({
-team: 'radiant', x: player.x, y: player.y,
-vx: Math.cos(angle) * 750, vy: Math.sin(angle) * 750,
-damage: 95 + player.level * 15, radius: 10, color: '#38bdf8', knockback: 140, life: 0.7
-});
-} else if (key === 'R') {
-// Ульта: Снайперский выстрел
-let target = null;
-for (let u of units) {
-if (u.team === 'dire' && u.hp > 0 && Math.hypot(wx - u.x, wy - u.y) <= u.radius + 35) {
-target = u;
-break;
+function triggerSkill(k) {
+if (drow.dead || ended) return;
+const s = drow.skills[k];
+if (!s || s.cd > 0 || drow.mp < s.mp) return;
+const p = getHit(mx, my) || new THREE.Vector3(drow.x + 5, 0, drow.z - 5);
+const ang = Math.atan2(p.x - drow.x, p.z - drow.z);
+drow.mesh.rotation.y = ang;
+if (k === 'Q') {
+let t = null, minD = 5;
+for (const u of units) if (u.team === 'dire' && u.hp > 0) { const d = Math.hypot(p.x - u.x, p.z - u.z); if (d < minD) { minD = d; t = u; } }
+if (t && Math.hypot(t.x - drow.x, t.z - drow.z) <= drow.range + 3) { drow.mp -= s.mp; s.cd = s.max; shoot(drow, t, drow.damage + 28, true); }
+} else if (k === 'W') {
+drow.mp -= s.mp; s.cd = s.max;
+for (const u of units) {
+if (u.team === 'dire' && u.hp > 0 && u.type !== 'tower' && u.type !== 'ancient' && Math.hypot(u.x - drow.x, u.z - drow.z) <= 12.5) {
+u.x += Math.sin(ang) * 5.5; u.z += Math.cos(ang) * 5.5; u.hp -= 65 + drow.lvl * 12;
+u.mesh.position.set(u.x, 0, u.z); drawHp(u);
 }
 }
-if (!target) {
-addFloatingText(player.x, player.y - 30, "Наведите на врага!", "#fb7185");
-return;
-}
-player.mp -= s.mana;
-s.cd = s.maxCd;
-projectiles.push({
-team: 'radiant', x: player.x, y: player.y, target: target,
-speed: 1100, damage: 320 + player.level * 50, radius: 12, color: '#f59e0b', isUlt: true
+} else if (k === 'E') {
+drow.mp -= s.mp; s.cd = s.max;
+[-0.36, -0.18, 0, 0.18, 0.36].forEach(o => {
+const a = ang + o;
+const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.6, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+m.position.set(drow.x, 1.8, drow.z); m.rotation.y = a; scene.add(m);
+projectiles.push({ team: 'radiant', target: null, x: drow.x, z: drow.z, vx: Math.sin(a) * 38, vz: Math.cos(a) * 38, life: 0.65, dmg: drow.damage * 1.35, frost: true, mesh: m });
 });
 }
 }
-// Покупка предметов
-function buyItem(type) {
-if (type === 'boots' && player.gold >= 450) {
-player.gold -= 450;
-player.speed += 55;
-addFloatingText(player.x, player.y - 25, "+Скорость!", "#fbbf24");
-} else if (type === 'blade' && player.gold >= 600) {
-player.gold -= 600;
-player.damage += 25;
-addFloatingText(player.x, player.y - 25, "+25 Урон!", "#fbbf24");
-} else if (type === 'bow' && player.gold >= 800) {
-player.gold -= 800;
-player.range += 110;
-addFloatingText(player.x, player.y - 25, "+Дальность!", "#fbbf24");
-} else if (type === 'heart' && player.gold >= 1200) {
-player.gold -= 1200;
-player.maxHp += 400;
-player.hp += 400;
-player.hpRegen += 8;
-addFloatingText(player.x, player.y - 25, "+400 HP!", "#10b981");
+function shoot(att, trg, dmg, frost) {
+const m = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: frost ? 0x38bdf8 : 0xfde047 }));
+m.position.set(att.x, 1.8, att.z); scene.add(m);
+projectiles.push({ team: att.team, target: trg, x: att.x, z: att.z, speed: 36, dmg, frost, mesh: m });
 }
+function buy(it) {
+if (it === 'treads' && drow.gold >= 500) { drow.gold -= 500; drow.speed += 2.6; drow.rate *= 0.88; }
+else if (it === 'lance' && drow.gold >= 750) { drow.gold -= 750; drow.range += 4.5; drow.maxHp += 180; drow.hp += 180; }
+else if (it === 'daedalus' && drow.gold >= 950) { drow.gold -= 950; drow.damage += 35; }
+else if (it === 'butterfly' && drow.gold >= 1300) { drow.gold -= 1300; drow.rate *= 0.72; drow.damage += 25; }
 }
-// Начисление опыта и уровня
-function gainXp(amount) {
-player.xp += amount;
-let nextLvl = player.level * 150;
-if (player.xp >= nextLvl) {
-player.xp -= nextLvl;
-player.level++;
-player.maxHp += 70;
-player.hp = player.maxHp;
-player.maxMp += 40;
-player.mp = player.maxMp;
-player.damage += 7;
-player.range += 15;
-addFloatingText(player.x, player.y - 40, "УРОВЕНЬ " + player.level + "!", "#38bdf8");
-}
-}
-// Главный цикл обновления
-let lastTime = performance.now();
-function update(now) {
-let dt = (now - lastTime) / 1000;
-lastTime = now;
-if (dt > 0.1) dt = 0.1;
-if (!gameOver) {
-// Пассивное золото и спавн крипов
-player.gold += 1.5 * dt;
-waveTimer -= dt;
-if (waveTimer <= 0) {
-spawnWave();
-waveTimer = 22; // волна каждые 22 сек
-}
-// Регенерация и кулдауны игрока
-if (!player.dead) {
-player.hp = Math.min(player.maxHp, player.hp + player.hpRegen * dt);
-player.mp = Math.min(player.maxMp, player.mp + player.mpRegen * dt);
-// Реген у фонтана
-if (player.x < 300) {
-player.hp = Math.min(player.maxHp, player.hp + 60 * dt);
-player.mp = Math.min(player.maxMp, player.mp + 60 * dt);
-}
-for (let k in player.skills) {
-if (player.skills[k].cd > 0) player.skills[k].cd = Math.max(0, player.skills[k].cd - dt);
-}
-if (player.attackCooldown > 0) player.attackCooldown -= dt;
-// Логика движения / атаки игрока
-if (player.targetUnit) {
-if (player.targetUnit.hp <= 0) {
-player.targetUnit = null;
-} else {
-let d = dist(player, player.targetUnit);
-if (d <= player.range) {
-if (player.attackCooldown <= 0) {
-player.attackCooldown = player.attackRate;
-let isCrit = Math.random() < 0.25;
-let dmg = isCrit ? Math.round(player.damage * 1.75) : player.damage;
-projectiles.push({
-team: 'radiant', x: player.x, y: player.y, target: player.targetUnit,
-speed: 850, damage: dmg, radius: 5, color: isCrit ? '#ef4444' : '#fde047', isCrit: isCrit
+const mini = document.getElementById('minimap');
+const mCtx = mini.getContext('2d');
+mini.addEventListener('mousedown', e => {
+const r = mini.getBoundingClientRect();
+camFocus.x = ((e.clientX - r.left) / r.width - 0.5) * 130;
+camFocus.z = ((e.clientY - r.top) / r.height - 0.5) * 130;
 });
+function drawMini() {
+mCtx.fillStyle = '#1b331b'; mCtx.fillRect(0, 0, 185, 185);
+mCtx.fillStyle = '#1e222b'; mCtx.beginPath(); mCtx.moveTo(0, 0); mCtx.lineTo(185, 0); mCtx.lineTo(185, 185); mCtx.fill();
+mCtx.strokeStyle = '#0284c7'; mCtx.lineWidth = 14; mCtx.beginPath(); mCtx.moveTo(0, 0); mCtx.lineTo(185, 185); mCtx.stroke();
+mCtx.strokeStyle = '#78716c'; mCtx.lineWidth = 8; mCtx.beginPath(); mCtx.moveTo(12, 173); mCtx.lineTo(173, 12); mCtx.stroke();
+for (const u of units) {
+if (u.hp <= 0) continue;
+mCtx.fillStyle = u.team === 'radiant' ? '#22c55e' : '#f43f5e';
+mCtx.beginPath(); mCtx.arc(((u.x + 65) / 130) * 185, ((u.z + 65) / 130) * 185, u.type === 'creep' ? 2 : 4.5, 0, Math.PI * 2); mCtx.fill();
+}
+if (!drow.dead) {
+mCtx.fillStyle = '#38bdf8'; mCtx.beginPath(); mCtx.arc(((drow.x + 65) / 130) * 185, ((drow.z + 65) / 130) * 185, 5, 0, Math.PI * 2); mCtx.fill();
+}
+mCtx.strokeStyle = '#fff'; mCtx.strokeRect(((camFocus.x + 65) / 130) * 185 - 22, ((camFocus.z + 65) / 130) * 185 - 16, 44, 32);
+}
+let lastT = performance.now();
+function loop(now) {
+const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+if (!ended) {
+matchTime += dt; drow.gold += 1.8 * dt; waveT -= dt;
+if (waveT <= 0) { spawnWave(); waveT = 22; }
+if (!drow.dead) {
+drow.hp = Math.min(drow.maxHp, drow.hp + 2.5 * dt);
+drow.mp = Math.min(drow.maxMp, drow.mp + 2.2 * dt);
+if (drow.x < -44 && drow.z > 44) { drow.hp = Math.min(drow.maxHp, drow.hp + 55 * dt); drow.mp = Math.min(drow.maxMp, drow.mp + 45 * dt); }
+if (drow.cd > 0) drow.cd -= dt;
+for (const k in drow.skills) if (drow.skills[k].cd > 0) drow.skills[k].cd = Math.max(0, drow.skills[k].cd - dt);
+if (drow.target) {
+if (drow.target.hp <= 0) drow.target = null;
+else {
+const dx = drow.target.x - drow.x, dz = drow.target.z - drow.z, d = Math.hypot(dx, dz);
+drow.mesh.rotation.y = Math.atan2(dx, dz);
+if (d <= drow.range) {
+if (drow.cd <= 0) {
+drow.cd = drow.rate;
+const f = drow.autoQ && drow.mp >= 12; if (f) drow.mp -= 12;
+const proc = Math.random() < 0.28;
+shoot(drow, drow.target, drow.damage + (f ? 18 : 0) + (proc ? 55 : 0), f || proc);
+}
+} else { drow.x += (dx / d) * drow.speed * dt; drow.z += (dz / d) * drow.speed * dt; }
 }
 } else {
-let angle = Math.atan2(player.targetUnit.y - player.y, player.targetUnit.x - player.x);
-player.x += Math.cos(angle) * player.speed * dt;
-player.y += Math.sin(angle) * player.speed * dt;
+const dx = drow.tx - drow.x, dz = drow.tz - drow.z, d = Math.hypot(dx, dz);
+if (d > 0.25) { drow.mesh.rotation.y = Math.atan2(dx, dz); drow.x += (dx / d) * drow.speed * dt; drow.z += (dz / d) * drow.speed * dt; }
 }
-}
+drow.mesh.position.set(drow.x, 0, drow.z);
 } else {
-let dx = player.targetX - player.x;
-let dy = player.targetY - player.y;
-let d = Math.hypot(dx, dy);
-if (d > 5) {
-player.x += (dx / d) * player.speed * dt;
-player.y += (dy / d) * player.speed * dt;
+drow.resp -= dt;
+if (drow.resp <= 0) { drow.dead = false; drow.mesh.visible = true; drow.x = -48; drow.z = 48; drow.tx = -48; drow.tz = 48; drow.hp = drow.maxHp; drow.mp = drow.maxMp; camFocus.set(drow.x, 0, drow.z); }
 }
-}
-} else {
-player.respawnTimer -= dt;
-if (player.respawnTimer <= 0) {
-player.dead = false;
-player.x = 250;
-player.y = LANE_Y;
-player.targetX = 250;
-player.targetY = LANE_Y;
-player.hp = player.maxHp;
-player.mp = player.maxMp;
-}
-}
-// ИИ всех юнитов (крипы, башни, вражеский герой)
-let allActive = player.dead ? [...units] : [player, ...units];
+const all = drow.dead ? [...units] : [drow, ...units];
 for (let i = units.length - 1; i >= 0; i--) {
-let u = units[i];
+const u = units[i];
 if (u.hp <= 0) {
-if (u.type === 'ancient') {
-gameOver = true;
-document.getElementById('end-title').innerText = u.team === 'dire' ? "ПОБЕДА СВЕТА!" : "ПОБЕДА ТЬМЫ!";
-document.getElementById('end-title').style.color = u.team === 'dire' ? "#34d399" : "#fb7185";
-document.getElementById('end-screen').style.display = 'flex';
+if (u.type === 'ancient') { ended = true; document.getElementById('end-msg').innerText = u.team === 'dire' ? 'ПОБЕДА СВЕТА!' : 'ПОБЕДА ТЬМЫ!'; document.getElementById('end-modal').style.display = 'flex'; }
+if (u.type === 'enemy') { scores.rad++; setTimeout(() => makeUnit('enemy', 'dire', 40, -40, 740, 58, 14.5, 10.5), 8000); }
+scene.remove(u.mesh); units.splice(i, 1); continue;
 }
-if (u.type === 'hero') {
-scores.radiant++;
-setTimeout(spawnEnemyHero, 8000);
-}
-units.splice(i, 1);
-continue;
-}
-if (u.attackCooldown > 0) u.attackCooldown -= dt;
-// Поиск ближайшей цели
-let nearest = null;
-let minDist = Infinity;
-for (let target of allActive) {
-if (target.team !== u.team && target.hp > 0) {
-let d = dist(u, target);
-if (d < minDist) {
-minDist = d;
-nearest = target;
-}
-}
-}
+if (u.cd > 0) u.cd -= dt; if (u.slow > 0) u.slow -= dt;
+let near = null, minD = Infinity;
+for (const o of all) if (o.team !== u.team && o.hp > 0) { const d = Math.hypot(o.x - u.x, o.z - u.z); if (d < minD) { minD = d; near = o; } }
+const sp = u.speed * (u.slow > 0 ? 0.6 : 1);
 if (u.type === 'tower' || u.type === 'ancient') {
-if (nearest && minDist <= u.range && u.attackCooldown <= 0) {
-u.attackCooldown = u.attackRate;
-projectiles.push({
-team: u.team, x: u.x, y: u.y, target: nearest,
-speed: 650, damage: u.damage, radius: 8,
-color: u.team === 'radiant' ? '#34d399' : '#fb7185'
-});
-}
+if (near && minD <= u.range && u.cd <= 0) { u.cd = u.rate; shoot(u, near, u.dmg, false); }
 } else if (u.type === 'creep') {
-if (nearest && minDist <= u.range + nearest.radius) {
-if (u.attackCooldown <= 0) {
-u.attackCooldown = u.attackRate;
-nearest.hp -= u.damage;
-checkKill(nearest, null);
-}
-} else {
-let goalX = u.team === 'radiant' ? WORLD_WIDTH - 180 : 180;
-let targetPos = (nearest && minDist < 300) ? nearest : { x: goalX, y: LANE_Y };
-let angle = Math.atan2(targetPos.y - u.y, targetPos.x - u.x);
-u.x += Math.cos(angle) * u.speed * dt;
-u.y += Math.sin(angle) * u.speed * dt;
-}
-} else if (u.type === 'hero') {
-// Вражеский бот-герой
-u.skillCd -= dt;
+if (near && minD <= u.range + near.radius) { if (u.cd <= 0) { u.cd = u.rate; hitUnit(near, u.dmg, u.team); } }
+else { const pt = (near && minD < 14) ? near : { x: u.team === 'radiant' ? 50 : -50, z: u.team === 'radiant' ? -50 : 50 }; const dx = pt.x - u.x, dz = pt.z - u.z, d = Math.hypot(dx, dz); if (d > 0.1) { u.x += (dx / d) * sp * dt; u.z += (dz / d) * sp * dt; u.mesh.position.set(u.x, 0, u.z); } }
+} else if (u.type === 'enemy') {
+u.spellCd -= dt;
 if (u.hp < u.maxHp * 0.35) {
-// Отступает к своему фонтану
-let angle = Math.atan2(LANE_Y - u.y, (WORLD_WIDTH - 150) - u.x);
-u.x += Math.cos(angle) * u.speed * dt;
-u.y += Math.sin(angle) * u.speed * dt;
-if (u.x > WORLD_WIDTH - 300) u.hp = Math.min(u.maxHp, u.hp + 70 * dt);
-} else if (nearest && minDist <= u.range) {
-if (u.attackCooldown <= 0) {
-u.attackCooldown = u.attackRate;
-projectiles.push({
-team: 'dire', x: u.x, y: u.y, target: nearest,
-speed: 700, damage: u.damage, radius: 6, color: '#e879f9'
-});
-}
-// Скилл бота по игроку
-if (u.skillCd <= 0 && !player.dead && dist(u, player) < 420) {
-u.skillCd = 7;
-projectiles.push({
-team: 'dire', x: u.x, y: u.y, target: player,
-speed: 600, damage: 130, radius: 12, color: '#c026d3'
-});
-}
+const dx = 52 - u.x, dz = -52 - u.z, d = Math.hypot(dx, dz);
+if (d > 1) { u.x += (dx / d) * sp * dt; u.z += (dz / d) * sp * dt; u.mesh.position.set(u.x, 0, u.z); }
+if (u.x > 44 && u.z < -44) { u.hp = Math.min(u.maxHp, u.hp + 55 * dt); drawHp(u); }
+} else if (near && minD <= u.range) {
+if (u.cd <= 0) { u.cd = u.rate; shoot(u, near, u.dmg, false); }
+if (u.spellCd <= 0 && !drow.dead && Math.hypot(drow.x - u.x, drow.z - u.z) <= 17) { u.spellCd = 7; shoot(u, drow, 125, true); }
 } else {
-let targetPos = (nearest && minDist < 450) ? nearest : { x: 180, y: LANE_Y };
-let angle = Math.atan2(targetPos.y - u.y, targetPos.x - u.x);
-u.x += Math.cos(angle) * u.speed * dt;
-u.y += Math.sin(angle) * u.speed * dt;
+const pt = (near && minD < 20) ? near : { x: -50, z: 50 }; const dx = pt.x - u.x, dz = pt.z - u.z, d = Math.hypot(dx, dz);
+if (d > 0.1) { u.x += (dx / d) * sp * dt; u.z += (dz / d) * sp * dt; u.mesh.position.set(u.x, 0, u.z); }
 }
 }
 }
-// Обновление снарядов
 for (let i = projectiles.length - 1; i >= 0; i--) {
-let p = projectiles[i];
+const p = projectiles[i];
 if (p.target) {
-if (p.target.hp <= 0) {
-projectiles.splice(i, 1);
-continue;
-}
-let angle = Math.atan2(p.target.y - p.y, p.target.x - p.x);
-p.x += Math.cos(angle) * p.speed * dt;
-p.y += Math.sin(angle) * p.speed * dt;
-if (dist(p, p.target) <= p.target.radius + p.radius) {
-p.target.hp -= p.damage;
-if (p.isCrit) addFloatingText(p.target.x, p.target.y - 20, p.damage + "!", "#ef4444");
-if (p.isUlt) addFloatingText(p.target.x, p.target.y - 25, "СНАЙПЕР: -" + p.damage, "#f59e0b");
-checkKill(p.target, p.team);
-projectiles.splice(i, 1);
-}
+if (p.target.hp <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); continue; }
+const dx = p.target.x - p.x, dz = p.target.z - p.z, d = Math.hypot(dx, dz);
+p.mesh.rotation.y = Math.atan2(dx, dz);
+if (d <= p.target.radius + 0.6) { hitUnit(p.target, p.dmg, p.team); if (p.frost) p.target.slow = 2.2; scene.remove(p.mesh); projectiles.splice(i, 1); }
+else { p.x += (dx / d) * p.speed * dt; p.z += (dz / d) * p.speed * dt; p.mesh.position.set(p.x, 1.8, p.z); }
 } else {
-// Направленный снаряд (W)
-p.x += p.vx * dt;
-p.y += p.vy * dt;
-p.life -= dt;
+p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt; p.mesh.position.set(p.x, 1.8, p.z);
 let hit = false;
-for (let u of units) {
-if (u.team !== p.team && u.hp > 0 && dist(p, u) <= u.radius + p.radius) {
-u.hp -= p.damage;
-if (p.knockback && u.type !== 'tower' && u.type !== 'ancient') {
-let a = Math.atan2(p.vy, p.vx);
-u.x += Math.cos(a) * p.knockback;
-u.y += Math.sin(a) * p.knockback;
-}
-checkKill(u, p.team);
-hit = true;
-break;
+for (const u of units) if (u.team !== p.team && u.hp > 0 && Math.hypot(u.x - p.x, u.z - p.z) <= u.radius + 0.8) { hitUnit(u, p.dmg, p.team); u.slow = 2.5; hit = true; break; }
+if (hit || p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); }
 }
 }
-if (hit || p.life <= 0) projectiles.splice(i, 1);
+for (let i = fxList.length - 1; i >= 0; i--) {
+fxList[i].life -= dt; fxList[i].mesh.material.opacity = Math.max(0, fxList[i].life / 0.45);
+if (fxList[i].life <= 0) { scene.remove(fxList[i].mesh); fxList.splice(i, 1); }
 }
 }
-// Эффекты (Шрапнель, клики)
-for (let i = effects.length - 1; i >= 0; i--) {
-let ef = effects[i];
-ef.life -= dt;
-if (ef.type === 'shrapnel') {
-ef.tickTimer -= dt;
-if (ef.tickTimer <= 0) {
-ef.tickTimer = 0.5;
-for (let u of units) {
-if (u.team === 'dire' && u.hp > 0 && dist(ef, u) <= ef.radius) {
-u.hp -= 35;
-checkKill(u, 'radiant');
+camera.position.set(camFocus.x, CAM_OFF.y, camFocus.z + CAM_OFF.z);
+camera.lookAt(camFocus.x, 0, camFocus.z);
+document.getElementById('rad-sc').innerText = scores.rad;
+document.getElementById('dire-sc').innerText = scores.dire;
+document.getElementById('clock').innerText = ${String(Math.floor(matchTime / 60)).padStart(2, '0')}:${String(Math.floor(matchTime % 60)).padStart(2, '0')};
+document.getElementById('gold-t').innerText = ${Math.floor(drow.gold)} g;
+document.getElementById('hero-lvl').innerText = drow.lvl;
+document.getElementById('hp-b').style.width = ${Math.max(0, (drow.hp / drow.maxHp) * 100)}%;
+document.getElementById('hp-t').innerText = ${Math.ceil(drow.hp)} / ${drow.maxHp};
+document.getElementById('mp-b').style.width = ${Math.max(0, (drow.mp / drow.maxMp) * 100)}%;
+document.getElementById('mp-t').innerText = ${Math.ceil(drow.mp)} / ${drow.maxMp};
+for (const k of ['Q', 'W', 'E']) { const el = document.getElementById('cd-' + k); el.style.display = drow.skills[k].cd > 0 ? 'flex' : 'none'; el.innerText = Math.ceil(drow.skills[k].cd); }
+drawMini();
+renderer.render(scene, camera);
+requestAnimationFrame(loop);
+}
+function hitUnit(t, amt, killer) {
+t.hp -= amt;
+if (t.id !== 'player') drawHp(t);
+if (t.hp <= 0 && !t.rew) {
+t.rew = true;
+if (t.id === 'player') { drow.dead = true; drow.resp = 6; drow.mesh.visible = false; scores.dire++; }
+else if (killer === 'radiant') {
+drow.gold += t.type === 'creep' ? 45 : 300;
+drow.xp += t.type === 'creep' ? 45 : 220;
+if (drow.xp >= drow.lvl * 140) { drow.xp -= drow.lvl * 140; drow.lvl++; drow.maxHp += 65; drow.hp = drow.maxHp; drow.maxMp += 35; drow.mp = drow.maxMp; drow.damage += 8; drow.rate *= 0.94; }
 }
 }
 }
-}
-if (ef.life <= 0) effects.splice(i, 1);
-}
-// Всплывающий текст
-for (let i = floatingTexts.length - 1; i >= 0; i--) {
-floatingTexts[i].y -= 30 * dt;
-floatingTexts[i].life -= dt;
-if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
-}
-}
-// Камера следит за игроком
-camera.x = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width / 2));
-camera.y = Math.max(0, Math.min(WORLD_HEIGHT - canvas.height, player.y - canvas.height / 2));
-updateHUD();
-draw();
-requestAnimationFrame(update);
-}
-// Проверка убийства и награда
-function checkKill(target, killerTeam) {
-    if (target.hp <= 0 && !target.rewarded) {
-        target.rewarded = true;
-        if (target.id === 'player') {
-            player.dead = true;
-            player.respawnTimer = 6;
-            scores.dire++;
-            addFloatingText(player.x, player.y, "ВЫ ПОГИБЛИ (6с)", "#fb7185");
-        } else if (killerTeam === 'radiant') {
-            let goldReward = target.type === 'creep' ? 45 : (target.type === 'hero' ? 300 : 250);
-            let xpReward = target.type === 'creep' ? 40 : 220;
-            player.gold += goldReward;
-            gainXp(xpReward);
-            addFloatingText(target.x, target.y - 15, "+" + goldReward + "g", "#fbbf24");
-        }
-    }
-}
-// Обновление интерфейса
-function updateHUD() {
-    document.getElementById('radiant-kills').innerText = scores.radiant;
-    document.getElementById('dire-kills').innerText = scores.dire;
-    document.getElementById('gold-val').innerText = Math.floor(player.gold);
-    document.getElementById('lvl-val').innerText = player.level;
-
-    document.getElementById('hp-fill').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
-    document.getElementById('hp-text').innerText = Math.ceil(player.hp) + ' / ' + player.maxHp;
-
-    document.getElementById('mp-fill').style.width = Math.max(0, (player.mp / player.maxMp) * 100) + '%';
-    document.getElementById('mp-text').innerText = Math.ceil(player.mp) + ' / ' + player.maxMp;
-
-    for (let k of ['Q', 'W', 'R']) {
-        let el = document.getElementById('cd-' + k);
-        if (player.skills[k].cd > 0) {
-            el.style.display = 'flex';
-            el.innerText = Math.ceil(player.skills[k].cd);
-        } else {
-            el.style.display = 'none';
-        }
-    }
-}
-// Отрисовка
-function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.translate(-camera.x, -camera.y);
-
-    // Фон карты (лес)
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-
-    // Дорога (Мид)
-    ctx.fillStyle = '#1f2937';
-    ctx.fillRect(100, LANE_Y - 110, WORLD_WIDTH - 200, 220);
-
-    // Река по центру
-    ctx.fillStyle = '#0c4a6e';
-    ctx.fillRect(WORLD_WIDTH / 2 - 70, 0, 140, WORLD_HEIGHT);
-
-    // Базы (Фонтаны)
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-    ctx.beginPath(); ctx.arc(180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.15)';
-    ctx.beginPath(); ctx.arc(WORLD_WIDTH - 180, LANE_Y, 150, 0, Math.PI * 2); ctx.fill();
-
-    // Эффекты (Шрапнель, клики)
-    for (let ef of effects) {
-        if (ef.type === 'shrapnel') {
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
-            ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        } else if (ef.type === 'click') {
-            ctx.strokeStyle = '#34d399';
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.life * 35, 0, Math.PI * 2); ctx.stroke();
-        }
-    }
-
-    // Радиус атаки игрока
-    if (!player.dead) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.range, 0, Math.PI * 2);
-        ctx.stroke();
-    }
-
-    // Отрисовка всех юнитов
-    let drawList = player.dead ? [...units] : [...units, player];
-    for (let u of drawList) {
-        if (u.hp <= 0) continue;
-
-        ctx.beginPath();
-        ctx.arc(u.x, u.y, u.radius, 0, Math.PI * 2);
-        if (u.id === 'player') ctx.fillStyle = '#38bdf8';
-        else if (u.team === 'radiant') ctx.fillStyle = u.type === 'creep' ? '#10b981' : '#059669';
-        else ctx.fillStyle = u.type === 'hero' ? '#d946ef' : '#e11d48';
-        ctx.fill();
-
-        ctx.lineWidth = u.type === 'hero' ? 3 : 2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        // Полоска здоровья над юнитом
-        let barW = u.radius * 2.2;
-        let barH = u.type === 'creep' ? 4 : 6;
-        let bx = u.x - barW / 2;
-        let by = u.y - u.radius - 12;
-
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx, by, barW, barH);
-        ctx.fillStyle = u.team === 'radiant' ? '#34d399' : '#fb7185';
-        ctx.fillRect(bx, by, barW * (u.hp / u.maxHp), barH);
-
-        if (u.name) {
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(u.name, u.x, by - 4);
-        }
-    }
-
-    // Снаряды
-    for (let p of projectiles) {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    // Всплывающий текст
-    for (let ft of floatingTexts) {
-        ctx.fillStyle = ft.color;
-        ctx.font = 'bold 14px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(ft.text, ft.x, ft.y);
-    }
-
-    ctx.restore();
-}
-// Запуск
-initStructures();
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 spawnWave();
-requestAnimationFrame(update);
-</script>
-</body>
-</html>
+requestAnimationFrame(loop);
