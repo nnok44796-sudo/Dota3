@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <title>Dota 3D: Drow Ranger Mid</title>
-<script src="https://cloudflare.com"></script>
+<script src=https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Segoe UI', sans-serif; }
 body { overflow: hidden; background: #090d14; color: #e2e8f0; }
@@ -441,13 +442,14 @@ camera.position.set(camFocus.x, CAM_OFF.y, camFocus.z + CAM_OFF.z);
 camera.lookAt(camFocus.x, 0, camFocus.z);
 document.getElementById('rad-sc').innerText = scores.rad;
 document.getElementById('dire-sc').innerText = scores.dire;
-document.getElementById('clock').innerText = ${String(Math.floor(matchTime / 60)).padStart(2, '0')}:${String(Math.floor(matchTime % 60)).padStart(2, '0')};
-document.getElementById('gold-t').innerText = ${Math.floor(drow.gold)} g;
+document.getElementById('clock').innerText = String(Math.floor(matchTime / 60)).padStart(2, '0') + ':' + String(Math.floor(matchTime % 60)).padStart(2, '0');
+document.getElementById('gold-t').innerText = Math.floor(drow.gold) + ' g';
 document.getElementById('hero-lvl').innerText = drow.lvl;
-document.getElementById('hp-b').style.width = ${Math.max(0, (drow.hp / drow.maxHp) * 100)}%;
-document.getElementById('hp-t').innerText = ${Math.ceil(drow.hp)} / ${drow.maxHp};
-document.getElementById('mp-b').style.width = ${Math.max(0, (drow.mp / drow.maxMp) * 100)}%;
-document.getElementById('mp-t').innerText = ${Math.ceil(drow.mp)} / ${drow.maxMp};
+document.getElementById('hp-b').style.width = Math.max(0, (drow.hp / drow.maxHp) * 100) + '%';
+document.getElementById('hp-t').innerText = Math.ceil(drow.hp) + ' / ' + drow.maxHp;
+document.getElementById('mp-b').style.width = Math.max(0, (drow.mp / drow.maxMp) * 100) + '%';
+document.getElementById('mp-t').innerText = Math.ceil(drow.mp) + ' / ' + drow.maxMp;
+
 for (const k of ['Q', 'W', 'E']) { const el = document.getElementById('cd-' + k); el.style.display = drow.skills[k].cd > 0 ? 'flex' : 'none'; el.innerText = Math.ceil(drow.skills[k].cd); }
 drawMini();
 renderer.render(scene, camera);
@@ -469,3 +471,6 @@ if (drow.xp >= drow.lvl * 140) { drow.xp -= drow.lvl * 140; drow.lvl++; drow.max
 window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 spawnWave();
 requestAnimationFrame(loop);
+</script>
+</body>
+</html>
